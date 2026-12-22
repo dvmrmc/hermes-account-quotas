@@ -12,7 +12,8 @@ The image is an illustration drawn from the plugin's layout with invented data, 
   the limit is reached.
 - On click, a panel with each limit, its reset time, model-only limits, and which agents run on the
   account or can use it.
-- For Claude accounts, also the address, organisation and plan (see "Claude account names").
+- For Claude accounts, also the plan and, once you turn on "Show emails", the address and organisation
+  (see "Claude account names").
 
 Chips appear in the bottom status bar (default) or under the chat input. Choose in the panel under
 "Display", or in Settings, Plugins, Account Quotas. The redesigned interface shows the status bar only
@@ -30,7 +31,7 @@ git access to it. The install command has not been tested.
 
 ## Claude account names
 
-Without the backend, accounts are numbered ("Claude 1", "Claude 2"). Names need:
+Without the backend, accounts are numbered. Names need "Show emails" to be on, and:
 
 - the Claude Subscription DirectSDK model provider plugin
   (`claude-subscription-directsdk-experimental`, from
@@ -42,10 +43,11 @@ the part of the address before the `@`; if two accounts would get the same one, 
 
 ## Privacy
 
-Email addresses and organisation names appear on screen, including in the chips (the part before the
-`@`). Turn on **Hide emails** before sharing your screen: the address and organisation read "Hidden"
-and the chips are numbered. It is off by default and remembered. It changes only what is drawn: the
-app still receives the values from the backend. Agent names and plan names stay visible.
+Email addresses and organisation names are hidden by default: they read "Hidden" and the chips are
+numbered ("Claude 1", "Claude 2"). Turn on **Show emails** (in the panel or in Settings) to see them;
+the chips then use the part of the address before the `@`. The choice is remembered; turn it off again
+before sharing your screen. It changes only what is drawn: the app still receives the values from the
+backend. Agent names and plan names are always visible.
 
 ### What it reads
 
@@ -85,7 +87,7 @@ Anyone who can call your Hermes backend API can read the returned addresses.
 - API-key providers usually have no reading; they get a chip while an agent is using them.
 - Which readings belong to one account is inferred from matching reset times. Two accounts whose
   longest window resets within two minutes of each other would be merged.
-- The placement under the chat input, the Settings page and the Hide emails toggle are covered by tests
+- The placement under the chat input, the Settings page and the Show emails toggle are covered by tests
   with a stand-in for the app, and have not yet been tried in the running app.
 - Not tested on Windows or Linux.
 

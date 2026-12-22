@@ -37,7 +37,7 @@ const PLACES = [
   { id: 'statusbar', label: 'Bottom bar' },
   { id: 'composer', label: 'Under the chat input' }
 ]
-const $prefs = atom({ hideEmails: false, place: 'statusbar' })
+const $prefs = atom({ hideEmails: true, place: 'statusbar' })
 let storage = null
 
 function setPref(key, value) {
@@ -196,7 +196,7 @@ function nameAccounts(accounts, logins = {}) {
 }
 
 /**
- * "Hide emails": drops everything taken from an address. The address and the organisation read
+ * Unless "Show emails" is on (it is off at first), drops everything taken from an address. The address and the organisation read
  * "Hidden", and the chip loses the short name, so it falls back to the account's number.
  */
 function maskAccounts(accounts, hideEmails) {
@@ -297,7 +297,7 @@ function Preferences() {
   return jsxs('div', {
     style: { display: 'flex', flexDirection: 'column', gap: 8 },
     children: [
-      jsx(ToggleRow, { label: 'Hide emails', checked: hideEmails, onChange: on => setPref('hideEmails', on) }),
+      jsx(ToggleRow, { label: 'Show emails', checked: !hideEmails, onChange: on => setPref('hideEmails', !on) }),
       jsxs('div', {
         style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
         children: [
@@ -471,7 +471,7 @@ export default {
     rest = path => ctx.rest(path)
     storage = ctx.storage
     $prefs.set({
-      hideEmails: storage.get('hideEmails', false) === true,
+      hideEmails: storage.get('hideEmails', true) !== false,
       place: storage.get('place', 'statusbar') === 'composer' ? 'composer' : 'statusbar'
     })
     // The redesigned interface shows the status bar only in Advanced mode; under the input it always shows.
