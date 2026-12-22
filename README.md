@@ -83,6 +83,8 @@ Anyone who can call your Hermes backend API can read the returned addresses.
 ## Known limits
 
 - Only agents on this computer.
+- Group chats have their own input, so chips placed under the chat input do not appear there. Keep the
+  bottom bar if you work in group chats.
 - Grok shows no quota: Hermes provides no reading.
 - API-key providers usually have no reading; they get a chip while an agent is using them.
 - Which readings belong to one account is inferred from matching reset times. Two accounts whose
