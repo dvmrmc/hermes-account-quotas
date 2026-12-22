@@ -1,0 +1,8 @@
+{
+  "name": "account-quotas",
+  "label": "Account Quotas",
+  "description": "Which Claude account each agent is signed in to (address, organisation, plan)",
+  "version": "1.0.0",
+  "tab": { "path": "/account-quotas", "hidden": true },
+  "api": "plugin_api.py"
+}

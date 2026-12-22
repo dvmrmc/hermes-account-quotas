@@ -1,0 +1,6 @@
+name: account-quotas
+version: "1.0.0"
+description: One chip per linked AI account showing how much quota is left, in the status bar or under the chat input
+author: David Martin
+license: MIT
+homepage: https://github.com/dvmrmc/hermes-account-quotas
