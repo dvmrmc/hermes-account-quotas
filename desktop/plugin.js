@@ -10,8 +10,7 @@
  * which can be out of date: agents on one account report the same reset time for its longest window.
  * Covers the agents on this computer.
  *
- * The Claude address, organisation and plan need this package's backend (dashboard/); without it the
- * accounts are numbered.
+ * It has no backend and reads no files. Accounts of the same provider are numbered.
  */
 import {
   atom,
@@ -21,7 +20,6 @@ import {
   PopoverContent,
   PopoverTrigger,
   SegmentedControl,
-  ToggleRow,
   useQuery,
   useValue
 } from '@hermes/plugin-sdk'
@@ -29,15 +27,12 @@ import { useEffect, useState } from 'react'
 import { jsx, jsxs } from 'react/jsx-runtime'
 
 const ID = 'account-quotas'
-const CLAUDE = 'claude-subscription-directsdk-experimental'
-// The plugin's own backend (ctx.rest), set on register. Without it the accounts stay numbered.
-let rest = null
-// Both preferences are kept in the plugin's own storage, set on register.
+// The one preference is kept in the plugin's own storage, set on register.
 const PLACES = [
   { id: 'statusbar', label: 'Bottom bar' },
   { id: 'composer', label: 'Under the chat input' }
 ]
-const $prefs = atom({ hideEmails: true, place: 'statusbar' })
+const $prefs = atom({ place: 'statusbar' })
 let storage = null
 
 function setPref(key, value) {
@@ -173,39 +168,6 @@ function consolidate(reads, now = Date.now()) {
   return accounts
 }
 
-/**
- * Puts what each Claude login records on its account: `logins` is `{ profile: { email, organisation?,
- * plan? } }`. Only when the account's agents agree on the address. The short name (`alias`) is used
- * only when no other account would get the same one; otherwise the account keeps its number.
- */
-function nameAccounts(accounts, logins = {}) {
-  const found = accounts.map(a => {
-    if (a.slug !== CLAUDE) return null
-    const mine = a.profiles.map(p => logins[p]).filter(l => l?.email)
-    if (new Set(mine.map(l => l.email)).size !== 1) return null
-    const agreed = key => (new Set(mine.map(l => l[key])).size === 1 ? mine[0][key] : undefined)
-    return { email: mine[0].email, organisation: agreed('organisation'), plan: agreed('plan') }
-  })
-  const short = login => login?.email.split('@')[0]
-  return accounts.map((a, i) => {
-    const login = found[i]
-    if (!login) return a
-    const unique = found.filter(other => short(other) === short(login)).length === 1
-    return { ...a, ...login, alias: unique ? short(login) : undefined }
-  })
-}
-
-/**
- * Unless "Show emails" is on (it is off at first), drops everything taken from an address. The address and the organisation read
- * "Hidden", and the chip loses the short name, so it falls back to the account's number.
- */
-function maskAccounts(accounts, hideEmails) {
-  if (!hideEmails) return accounts
-  return accounts.map(a =>
-    a.email ? { ...a, email: 'Hidden', organisation: a.organisation && 'Hidden', alias: undefined } : a
-  )
-}
-
 /** The agent's title, display name or folder name. */
 const shownName = p => (p.ui_meta?.['hermes-bots']?.title || p.display_name || p.name).trim()
 
@@ -234,11 +196,8 @@ function refetchInterval(query) {
 
 const tone = left => (left <= 0 ? 'var(--ui-red)' : left <= 30 ? 'var(--ui-orange)' : 'var(--ui-green)')
 
-/** "Claude sam" when the address is known, else "Claude 1". */
-const label = (name, account) => {
-  const suffix = account.alias || account.number
-  return name + (suffix ? ` ${suffix}` : '')
-}
+/** "Claude", or "Claude 1" when there are several accounts of one provider. */
+const label = (name, account) => name + (account.number ? ` ${account.number}` : '')
 
 /** The chip's one figure: "Limit", the lowest account-wide % left, or nothing to say. */
 function headline(account) {
@@ -291,13 +250,12 @@ function Meter({ meter, stale, now, modelOnly }) {
   })
 }
 
-/** The two preferences, in the panel and in Settings. */
+/** Where the chips go, in the panel and in Settings. */
 function Preferences() {
-  const { hideEmails, place } = useValue($prefs)
+  const { place } = useValue($prefs)
   return jsxs('div', {
     style: { display: 'flex', flexDirection: 'column', gap: 8 },
     children: [
-      jsx(ToggleRow, { label: 'Show emails', checked: !hideEmails, onChange: on => setPref('hideEmails', !on) }),
       jsxs('div', {
         style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
         children: [
@@ -310,8 +268,8 @@ function Preferences() {
 }
 
 function Details({ account, now, readAt, failed, busy, onRefresh }) {
-  const { meters, models, limitedUntil, running, linked, stale, asOf, email, organisation, plan } = account
-  const facts = [fact('Email', email), fact('Organisation', organisation), fact('Plan', plan)].filter(Boolean)
+  const { meters, models, limitedUntil, running, linked, stale, asOf, plan } = account
+  const facts = [fact('Plan', plan)].filter(Boolean)
   return jsxs('div', {
     style: { display: 'flex', flexDirection: 'column', gap: 12, fontSize: '0.8125rem', fontVariantNumeric: 'tabular-nums' },
     children: [
@@ -395,16 +353,7 @@ function Chip({ account, ...panel }) {
 
 /** The chips; they scroll sideways when the window is narrow. */
 function Bar({ place }) {
-  const { hideEmails } = useValue($prefs)
   const reads = useQuery({ queryKey: [ID], queryFn: fetchReads, refetchInterval })
-  const logins = useQuery({
-    queryKey: [ID, 'logins'],
-    // Asked of the default profile, where the backend is enabled, whichever agent's chat is open:
-    // Hermes refuses a user plugin's backend to any other profile of a shared gateway.
-    queryFn: () => rest('/logins?profile=default'),
-    refetchInterval: POLL_MS,
-    retry: false
-  })
   // The countdowns move between readings.
   const [, setTick] = useState(0)
   useEffect(() => {
@@ -413,13 +362,8 @@ function Bar({ place }) {
   }, [])
   const { data, error } = reads
   const now = Date.now()
-  const accounts = data
-    ? maskAccounts(nameAccounts(consolidate(data.reads, now), logins.data?.claude), hideEmails)
-    : []
-  const onRefresh = () => {
-    void reads.refetch()
-    void logins.refetch()
-  }
+  const accounts = data ? consolidate(data.reads, now) : []
+  const onRefresh = () => void reads.refetch()
   return jsxs('div', {
     style: {
       display: 'flex',
@@ -462,18 +406,14 @@ function Placed({ place }) {
   return useValue($prefs).place === place ? jsx(Bar, { place }) : null
 }
 
-export { consolidate, maskAccounts, nameAccounts, until }
+export { consolidate, until }
 
 export default {
   id: ID,
   name: 'Account Quotas',
   register(ctx) {
-    rest = path => ctx.rest(path)
     storage = ctx.storage
-    $prefs.set({
-      hideEmails: storage.get('hideEmails', true) !== false,
-      place: storage.get('place', 'statusbar') === 'composer' ? 'composer' : 'statusbar'
-    })
+    $prefs.set({ place: storage.get('place', 'statusbar') === 'composer' ? 'composer' : 'statusbar' })
     // The redesigned interface shows the status bar only in Advanced mode; under the input it always shows.
     ctx.register({ id: 'status', area: 'statusBar.right', render: () => jsx(Placed, { place: 'statusbar' }) })
     ctx.register({ id: 'underside', area: 'composer.underside', render: () => jsx(Placed, { place: 'composer' }) })

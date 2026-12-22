@@ -6,21 +6,20 @@ import vm from 'node:vm'
 const source = readFileSync(new URL('../desktop/plugin.js', import.meta.url), 'utf8')
 
 export async function load({ saved = {} } = {}) {
-  const state = { reads: { data: undefined }, logins: { data: undefined } }
+  const state = { reads: { data: undefined } }
   const context = vm.createContext({ Date, Math, Number, Set, Object, Boolean, setInterval, clearInterval })
   const jsx = (type, props) => (typeof type === 'function' ? type(props) : { type, props })
   const atom = value => ({ get: () => value, set: next => (value = next) })
   const sdk = {
     atom,
     useValue: store => store.get(),
-    useQuery: options => (options.queryKey[1] === 'logins' ? state.logins : state.reads),
+    useQuery: () => state.reads,
     host: {},
     Button: 'Button',
     Popover: 'Popover',
     PopoverTrigger: 'PopoverTrigger',
     PopoverContent: 'PopoverContent',
-    SegmentedControl: 'SegmentedControl',
-    ToggleRow: 'ToggleRow'
+    SegmentedControl: 'SegmentedControl'
   }
   const modules = {
     '@hermes/plugin-sdk': sdk,
@@ -42,8 +41,7 @@ export async function load({ saved = {} } = {}) {
   module.namespace.default.register({
     register: c => (registered[c.id] = c),
     registerSettingsPage: page => (settings = page),
-    storage: { get: (k, fallback) => (k in storage ? storage[k] : fallback), set: (k, v) => (storage[k] = v) },
-    rest: async () => ({})
+    storage: { get: (k, fallback) => (k in storage ? storage[k] : fallback), set: (k, v) => (storage[k] = v) }
   })
   return { ...module.namespace, state, registered, storage, settings: () => settings }
 }
