@@ -6,7 +6,7 @@ import vm from 'node:vm'
 const source = readFileSync(new URL('../desktop/plugin.js', import.meta.url), 'utf8')
 
 export async function load({ saved = {} } = {}) {
-  const state = { reads: { data: undefined } }
+  const state = { reads: { data: undefined }, sets: [] }
   const context = vm.createContext({ Date, Math, Number, Set, Object, Boolean, setInterval, clearInterval })
   const jsx = (type, props) => (typeof type === 'function' ? type(props) : { type, props })
   const atom = value => ({ get: () => value, set: next => (value = next) })
@@ -25,7 +25,7 @@ export async function load({ saved = {} } = {}) {
   }
   const modules = {
     '@hermes/plugin-sdk': sdk,
-    react: { useEffect: () => {}, useState: value => [value, () => {}] },
+    react: { useEffect: () => {}, useState: value => [value, next => state.sets.push(next)] },
     'react/jsx-runtime': { jsx, jsxs: jsx }
   }
   const module = new vm.SourceTextModule(source, { context })

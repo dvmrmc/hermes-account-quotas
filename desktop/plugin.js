@@ -300,7 +300,7 @@ function Preferences() {
 }
 
 /** One account: in a chip's card, and on the page (`onPage`), which has its own refresh and no display options. */
-function Details({ account, now, readAt, failed, busy, onRefresh, onPage }) {
+function Details({ account, now, readAt, failed, busy, onRefresh, onPage, onClose }) {
   const { meters, models, limitedUntil, running, linked, stale, asOf, plan } = account
   const facts = [fact('Plan', plan)].filter(Boolean)
   return jsxs('div', {
@@ -327,7 +327,16 @@ function Details({ account, now, readAt, failed, busy, onRefresh, onPage }) {
       ]),
       !onPage && section('Display', [jsx(Preferences, {}, 'preferences')]),
       !onPage &&
-        jsx(Button, { variant: 'secondary', size: 'sm', onClick: () => host.navigate(PAGE), children: 'All accounts' }),
+        jsx(Button, {
+          variant: 'secondary',
+          size: 'sm',
+          // Closed first: the page hides the chip the card hangs from, and the card would jump to a corner.
+          onClick: () => {
+            onClose()
+            host.navigate(PAGE)
+          },
+          children: 'All accounts'
+        }),
       !onPage &&
       jsxs('div', {
         style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingTop: 10, borderTop: `1px solid ${STROKE}` },
@@ -353,7 +362,10 @@ function Chip({ account, ...panel }) {
   const dots = useValue($prefs).style === 'dots' && lights.length > 0
   const spoken = (dots ? lights : figures).map(f => f.text.replace(/^S /, 'session ').replace(/^W /, 'week ')).join(', ')
   const name = label(SHORT_NAMES[account.name] || account.name, account)
+  const [open, setOpen] = useState(false)
   return jsxs(Popover, {
+    open,
+    onOpenChange: setOpen,
     children: [
       jsx(PopoverTrigger, {
         asChild: true,
@@ -393,7 +405,7 @@ function Chip({ account, ...panel }) {
         side: 'top',
         align: 'end',
         style: { width: 340, maxWidth: '90vw', maxHeight: '75vh', overflowY: 'auto', padding: 14 },
-        children: jsx(Details, { account, ...panel })
+        children: jsx(Details, { account, onClose: () => setOpen(false), ...panel })
       })
     ]
   })

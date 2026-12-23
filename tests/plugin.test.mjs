@@ -102,6 +102,7 @@ test('the chip style is chosen in the panel and saved', async () => {
 test('the accounts page has a section per provider and a card per account, without display options', async () => {
   const { plugin, tree } = await show([...two, agent('Gamma', provider('openai-codex', [week(25)]))])
   nodesOf(tree, 'Button').find(n => n.props.children === 'All accounts').props.onClick()
+  assert.equal(plugin.state.sets.at(-1), false, 'the card closes before the page opens')
   assert.equal(plugin.state.path, plugin.registered.page.data.path)
   assert.equal(plugin.registered.nav.data.path, plugin.registered.page.data.path)
   const page = plugin.registered.page.render()
