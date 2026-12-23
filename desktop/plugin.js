@@ -414,12 +414,55 @@ function Chip({ account, ...panel }) {
 /** The chips; they scroll sideways when the window is narrow. */
 const hasReading = a => a.meters.length > 0 || a.models.length > 0 || Boolean(a.limitedUntil)
 
-/**
- * An agent that is not signed in yet shows up as a second account with nothing to read. It is left out
- * when its provider has an account with a reading; a provider's only account is always shown.
- */
-const withoutEmptyTwins = accounts =>
-  accounts.filter(a => hasReading(a) || !accounts.some(b => b.name === a.name && hasReading(b)))
+/** "Claude: no reading (Alpha, Beta)": what the warning says about one connection. */
+const unreadLine = a => {
+  const agents = [...a.running, ...a.linked].join(', ')
+  const why = NO_READING.test(a.slug) ? 'Hermes cannot read its quota' : 'no reading'
+  return `${label(a.name, a)}: ${why} (${agents})`
+}
+
+/** The connections with nothing to read, as one list: in the warning's card and on the page. */
+function Unread({ unread }) {
+  return jsxs('div', {
+    style: { display: 'flex', flexDirection: 'column', gap: 8, fontSize: '0.8125rem' },
+    children: [
+      div('No quota reading', { fontWeight: 600 }),
+      ...unread.map(a => div(unreadLine(a), { color: SECONDARY, overflowWrap: 'anywhere' }, keyOf(a))),
+      div('Usually an agent that is not signed in yet.', { color: MUTED, fontSize: '0.75rem' })
+    ]
+  })
+}
+
+function Warning({ unread }) {
+  return jsxs(Popover, {
+    children: [
+      jsx(PopoverTrigger, {
+        asChild: true,
+        children: jsx('button', {
+          type: 'button',
+          title: ['No quota reading', ...unread.map(unreadLine)].join('\n'),
+          style: {
+            alignSelf: 'center',
+            height: 18,
+            padding: '0 8px',
+            border: `1px solid ${STROKE}`,
+            borderRadius: 9,
+            flexShrink: 0,
+            cursor: 'pointer',
+            color: 'var(--ui-yellow)'
+          },
+          children: `⚠ ${unread.length}`
+        })
+      }),
+      jsx(PopoverContent, {
+        side: 'top',
+        align: 'end',
+        style: { width: 340, maxWidth: '90vw', maxHeight: '75vh', overflowY: 'auto', padding: 14 },
+        children: jsx(Unread, { unread })
+      })
+    ]
+  })
+}
 
 /** The readings as accounts, shared by the chips and the page. */
 function useAccounts() {
@@ -432,15 +475,17 @@ function useAccounts() {
   }, [])
   const { data, error } = reads
   const now = Date.now()
-  const accounts = data ? withoutEmptyTwins(consolidate(data.reads, now)) : []
+  const all = data ? consolidate(data.reads, now) : []
+  const accounts = all.filter(hasReading)
+  const unread = all.filter(a => !hasReading(a))
   const onRefresh = () => void reads.refetch()
-  return { reads, data, error, now, accounts, onRefresh }
+  return { reads, data, error, now, accounts, unread, onRefresh }
 }
 
 const keyOf = account => `${account.slug}:${[...account.profiles].sort().join(',')}`
 
 function Bar({ place }) {
-  const { reads, data, error, now, accounts, onRefresh } = useAccounts()
+  const { reads, data, error, now, accounts, unread, onRefresh } = useAccounts()
   return jsxs('div', {
     style: {
       display: 'flex',
@@ -459,7 +504,7 @@ function Bar({ place }) {
     },
     children: [
       !data && span(error ? 'Accounts unavailable' : 'Accounts…'),
-      data && !accounts.length && span('No accounts'),
+      data && !accounts.length && !unread.length && span('No accounts'),
       ...accounts.map(account =>
         jsx(
           Chip,
@@ -473,14 +518,15 @@ function Bar({ place }) {
           },
           keyOf(account)
         )
-      )
+      ),
+      unread.length > 0 && jsx(Warning, { unread }, 'unread')
     ]
   })
 }
 
 /** Every account together: one section per provider, one card per account. */
 function AccountsPage() {
-  const { reads, data, error, now, accounts, onRefresh } = useAccounts()
+  const { reads, data, error, now, accounts, unread, onRefresh } = useAccounts()
   const providers = [...new Set(accounts.map(a => a.name))]
   const card = account =>
     jsx(
@@ -509,7 +555,7 @@ function AccountsPage() {
         ]
       }),
       !data && div(error ? 'Accounts unavailable' : 'Accounts…', { color: MUTED }),
-      data && !accounts.length && div('No accounts', { color: MUTED }),
+      data && !accounts.length && !unread.length && div('No accounts', { color: MUTED }),
       data?.failed.length > 0 && div(`Could not read: ${data.failed.join(', ')}`, { color: MUTED }),
       ...providers.map(provider =>
         jsxs(
@@ -528,7 +574,8 @@ function AccountsPage() {
           },
           provider
         )
-      )
+      ),
+      unread.length > 0 && jsx(Unread, { unread }, 'unread')
     ]
   })
 }

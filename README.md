@@ -30,9 +30,9 @@ An **Accounts** page, opened from the sidebar or with "All accounts" in a chip's
 account at once, one section per provider. The redesigned interface shows the status bar only
 in Advanced mode; "under the chat input" does not depend on it.
 
-A value Hermes does not report is left out, never estimated. An account with no reading is not shown
-when the same provider has another account with one (typically an agent that is not signed in yet), so
-a real second account whose reading fails is hidden until it reads again.
+A value Hermes does not report is left out, never estimated. Connections with nothing to read (often
+an agent that is not signed in yet, or Grok) get no chip of their own: one ⚠ chip counts them, its
+tooltip and panel name each with its agents, and the Accounts page lists them at the bottom.
 
 ## Install
 
@@ -65,7 +65,7 @@ is where you want the chips and whether they show numbers or dots. Agent names a
 - Group chats have their own input, so chips placed under the chat input do not appear there. Keep the
   bottom bar if you work in group chats.
 - Grok shows no quota: Hermes provides no reading.
-- API-key providers usually have no reading; they get a chip while an agent is using them.
+- API-key providers usually have no reading; they are listed under ⚠ while an agent is using them.
 - Which readings belong to one account is inferred from matching reset times. Two accounts whose
   longest window resets within two minutes of each other would be merged.
 - Tried on macOS only.

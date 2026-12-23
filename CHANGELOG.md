@@ -2,6 +2,7 @@
 
 ## 1.1.0
 
+- Connections with no reading are gathered under one warning chip.
 - An Accounts page with every account, one section per provider.
 - Chips show the session and week percentages (`S 64% · W 40%`) instead of only the lowest one.
 - Optional traffic-light dots instead of numbers. Green from 50% left, yellow from 20%, red below.

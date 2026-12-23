@@ -45,12 +45,13 @@ test('Nous plan gauges', async () => {
   assert.ok(panels(tree)[0].includes('Plan Plus'))
 })
 
-test('an API-key provider in use has a chip with no figure; an unused one has none', async () => {
+test('an API-key provider in use is listed in the warning; an unused one is not', async () => {
   const { tree } = await show([
     agent('Alpha', provider('openrouter', [], { name: 'OpenRouter' }), provider('mistral', [], { is_current: false }))
   ])
-  assert.deepEqual(chips(tree), ['OpenRouter'])
-  assert.ok(panels(tree)[0].includes('No quota reading'))
+  assert.deepEqual(chips(tree), ['⚠ 1'])
+  assert.ok(panels(tree)[0].includes('OpenRouter: no reading (Alpha)'))
+  assert.ok(!visible(tree).includes('mistral'))
 })
 
 test('local, user-defined and signed-out providers are skipped', async () => {
@@ -66,9 +67,9 @@ test('limit reached, model-only windows and past windows', async () => {
     agent('Alpha', provider(CLAUDE, [session(40), week(88), modelWeek(100)]), provider('nous', [], { limit })),
     agent('Beta', provider('xai', [week(50, -1)]))
   ])
-  assert.deepEqual(chips(tree), ['Claude S 60% · W 12%', 'Grok', 'Nous Limit'])
+  assert.deepEqual(chips(tree), ['Claude S 60% · W 12%', 'Nous Limit', '⚠ 1'])
   assert.ok(panels(tree)[0].includes('Example model week (this model only)'))
-  assert.ok(panels(tree)[1].includes('Hermes cannot read its quota'))
+  assert.ok(panels(tree)[2].includes('Grok: Hermes cannot read its quota (Beta)'))
 })
 
 test('another window lower than session and week is shown alone', async () => {
@@ -111,12 +112,15 @@ test('the accounts page has a section per provider and a card per account, witho
   assert.equal(nodesOf(page, 'SegmentedControl').length, 0)
 })
 
-test('an account with no reading is left out when its provider has one with a reading', async () => {
-  const { tree } = await show([
+test('connections with no reading share one warning', async () => {
+  const { plugin, tree } = await show([
     agent('Alpha', provider(CLAUDE, [week(20)]), provider('openai-codex', [week(25)])),
-    agent('Beta', provider(CLAUDE), provider('openai-codex'), provider('nous'))
+    agent('Beta', provider(CLAUDE), provider('openai-codex'))
   ])
-  assert.deepEqual(chips(tree), ['Claude W 80%', 'Codex W 75%', 'Nous'])
+  assert.deepEqual(chips(tree), ['Claude W 80%', 'Codex W 75%', '⚠ 2'])
+  const warning = nodesOf(tree, 'button').at(-1).props.title
+  assert.equal(warning, 'No quota reading\nClaude: no reading (Beta)\nCodex / ChatGPT: no reading (Beta)')
+  assert.ok(visible(plugin.registered.page.render()).includes('Claude: no reading (Beta)'))
 })
 
 test('loading, error and agents that could not be read', async () => {
