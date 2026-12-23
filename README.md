@@ -24,7 +24,10 @@ These are illustrations drawn from the plugin's layout with invented data, not c
   address an account belongs to, and this plugin does not look it up.
 
 Chips appear in the bottom status bar (default) or under the chat input. Choose in the panel under
-"Display". The redesigned interface shows the status bar only
+"Display".
+
+An **Accounts** page, opened from the sidebar or with "All accounts" in a chip's panel, shows every
+account at once, one section per provider. The redesigned interface shows the status bar only
 in Advanced mode; "under the chat input" does not depend on it.
 
 A value Hermes does not report is left out, never estimated.

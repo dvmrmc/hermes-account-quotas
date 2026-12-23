@@ -99,6 +99,17 @@ test('the chip style is chosen in the panel and saved', async () => {
   assert.deepEqual(chips(plugin.registered.status.render()), ['Claude 1', 'Claude 2'])
 })
 
+test('the accounts page has a section per provider and a card per account, without display options', async () => {
+  const { plugin, tree } = await show([...two, agent('Gamma', provider('openai-codex', [week(25)]))])
+  nodesOf(tree, 'Button').find(n => n.props.children === 'All accounts').props.onClick()
+  assert.equal(plugin.state.path, plugin.registered.page.data.path)
+  assert.equal(plugin.registered.nav.data.path, plugin.registered.page.data.path)
+  const page = plugin.registered.page.render()
+  assert.deepEqual(nodesOf(page, 'h2').map(n => n.props.children), ['Claude', 'Codex / ChatGPT'])
+  assert.equal(nodesOf(page, 'section').filter(n => visible(n).startsWith('Limits')).length, 3)
+  assert.equal(nodesOf(page, 'SegmentedControl').length, 0)
+})
+
 test('loading, error and agents that could not be read', async () => {
   const plugin = await load()
   assert.equal(visible(plugin.registered.status.render()).trim(), 'Accounts…')

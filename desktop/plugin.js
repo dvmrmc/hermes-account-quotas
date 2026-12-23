@@ -19,7 +19,9 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
+  ROUTES_AREA,
   SegmentedControl,
+  SIDEBAR_NAV_AREA,
   useQuery,
   useValue
 } from '@hermes/plugin-sdk'
@@ -27,6 +29,7 @@ import { useEffect, useState } from 'react'
 import { jsx, jsxs } from 'react/jsx-runtime'
 
 const ID = 'account-quotas'
+const PAGE = '/account-quotas'
 // The preferences are kept in the plugin's own storage, set on register.
 const STYLES = [
   { id: 'numbers', label: 'Numbers' },
@@ -296,7 +299,8 @@ function Preferences() {
   })
 }
 
-function Details({ account, now, readAt, failed, busy, onRefresh }) {
+/** One account: in a chip's card, and on the page (`onPage`), which has its own refresh and no display options. */
+function Details({ account, now, readAt, failed, busy, onRefresh, onPage }) {
   const { meters, models, limitedUntil, running, linked, stale, asOf, plan } = account
   const facts = [fact('Plan', plan)].filter(Boolean)
   return jsxs('div', {
@@ -321,7 +325,10 @@ function Details({ account, now, readAt, failed, busy, onRefresh }) {
         fact('Running now', running.join(', ') || 'None'),
         fact('Can also use', linked.join(', '))
       ]),
-      section('Display', [jsx(Preferences, {}, 'preferences')]),
+      !onPage && section('Display', [jsx(Preferences, {}, 'preferences')]),
+      !onPage &&
+        jsx(Button, { variant: 'secondary', size: 'sm', onClick: () => host.navigate(PAGE), children: 'All accounts' }),
+      !onPage &&
       jsxs('div', {
         style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingTop: 10, borderTop: `1px solid ${STROKE}` },
         children: [
@@ -393,7 +400,8 @@ function Chip({ account, ...panel }) {
 }
 
 /** The chips; they scroll sideways when the window is narrow. */
-function Bar({ place }) {
+/** The readings as accounts, shared by the chips and the page. */
+function useAccounts() {
   const reads = useQuery({ queryKey: [ID], queryFn: fetchReads, refetchInterval })
   // The countdowns move between readings.
   const [, setTick] = useState(0)
@@ -405,6 +413,13 @@ function Bar({ place }) {
   const now = Date.now()
   const accounts = data ? consolidate(data.reads, now) : []
   const onRefresh = () => void reads.refetch()
+  return { reads, data, error, now, accounts, onRefresh }
+}
+
+const keyOf = account => `${account.slug}:${[...account.profiles].sort().join(',')}`
+
+function Bar({ place }) {
+  const { reads, data, error, now, accounts, onRefresh } = useAccounts()
   return jsxs('div', {
     style: {
       display: 'flex',
@@ -435,7 +450,62 @@ function Bar({ place }) {
             busy: reads.isFetching,
             onRefresh
           },
-          `${account.slug}:${[...account.profiles].sort().join(',')}`
+          keyOf(account)
+        )
+      )
+    ]
+  })
+}
+
+/** Every account together: one section per provider, one card per account. */
+function AccountsPage() {
+  const { reads, data, error, now, accounts, onRefresh } = useAccounts()
+  const providers = [...new Set(accounts.map(a => a.name))]
+  const card = account =>
+    jsx(
+      'div',
+      {
+        style: { width: 340, maxWidth: '100%', padding: 14, border: `1px solid ${STROKE}`, borderRadius: 10 },
+        children: jsx(Details, { account, now, readAt: reads.dataUpdatedAt, failed: [], onPage: true })
+      },
+      keyOf(account)
+    )
+  return jsxs('div', {
+    className: 'h-full',
+    style: { overflowY: 'auto', padding: 24, display: 'flex', flexDirection: 'column', gap: 24 },
+    children: [
+      jsxs('div', {
+        style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+        children: [
+          jsx('h1', { style: { fontSize: '1.25rem', fontWeight: 600 }, children: 'Accounts' }),
+          jsx(Button, {
+            variant: 'secondary',
+            size: 'sm',
+            disabled: reads.isFetching,
+            onClick: onRefresh,
+            children: reads.isFetching ? 'Reading…' : 'Refresh'
+          })
+        ]
+      }),
+      !data && div(error ? 'Accounts unavailable' : 'Accounts…', { color: MUTED }),
+      data && !accounts.length && div('No accounts', { color: MUTED }),
+      data?.failed.length > 0 && div(`Could not read: ${data.failed.join(', ')}`, { color: MUTED }),
+      ...providers.map(provider =>
+        jsxs(
+          'section',
+          {
+            style: { display: 'flex', flexDirection: 'column', gap: 10 },
+            children: [
+              jsx('h2', { style: { fontSize: '0.875rem', fontWeight: 600, color: SECONDARY }, children: provider }),
+              div(accounts.filter(a => a.name === provider).map(card), {
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'flex-start',
+                gap: 12
+              })
+            ]
+          },
+          provider
         )
       )
     ]
@@ -461,5 +531,7 @@ export default {
     // The redesigned interface shows the status bar only in Advanced mode; under the input it always shows.
     ctx.register({ id: 'status', area: 'statusBar.right', render: () => jsx(Placed, { place: 'statusbar' }) })
     ctx.register({ id: 'underside', area: 'composer.underside', render: () => jsx(Placed, { place: 'composer' }) })
+    ctx.register({ id: 'page', area: ROUTES_AREA, data: { path: PAGE }, render: () => jsx(AccountsPage, {}) })
+    ctx.register({ id: 'nav', area: SIDEBAR_NAV_AREA, data: { path: PAGE, label: 'Accounts', codicon: 'account' } })
   }
 }
