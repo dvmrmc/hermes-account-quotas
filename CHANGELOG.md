@@ -3,6 +3,7 @@
 ## 1.1.0
 
 - Chips show the session and week percentages (`S 64% · W 40%`) instead of only the lowest one.
+- Optional traffic-light dots instead of numbers. Green from 50% left, yellow from 20%, red below.
 
 ## 1.0.0
 

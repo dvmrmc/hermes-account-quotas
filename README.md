@@ -15,6 +15,9 @@ These are illustrations drawn from the plugin's layout with invented data, not c
 - One chip per account with what is left of the current session and week, as `S 64% · W 40%`, or
   "Limit" when the limit is reached. An account without those two, or with another account-wide limit
   lower than both, shows its lowest percentage alone.
+- Or, with "Show limits as: Dots", a traffic light instead of numbers: one dot for the session, one
+  for the week (and a third for another limit lower than both). Green from 50% left, yellow from 20%,
+  red below. The same colors apply to the numbers. Hover a chip to read the percentages.
 - On click, a panel with each limit, its reset time, model-only limits, and which agents run on the
   account or can use it.
 - Accounts of the same provider are numbered ("Claude 1", "Claude 2"). Hermes does not report which
@@ -49,7 +52,7 @@ It refreshes about every two minutes (every few seconds, a few times, while firs
 Asking `model.options` can make Hermes itself fetch usage from your providers.
 
 It writes no files, has no telemetry and makes no network requests of its own. Its only stored data
-is where you want the chips. Agent names and plan names appear on screen.
+is where you want the chips and whether they show numbers or dots. Agent names and plan names appear on screen.
 
 ## Known limits
 

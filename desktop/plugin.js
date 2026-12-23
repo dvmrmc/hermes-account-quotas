@@ -27,12 +27,16 @@ import { useEffect, useState } from 'react'
 import { jsx, jsxs } from 'react/jsx-runtime'
 
 const ID = 'account-quotas'
-// The one preference is kept in the plugin's own storage, set on register.
+// The preferences are kept in the plugin's own storage, set on register.
+const STYLES = [
+  { id: 'numbers', label: 'Numbers' },
+  { id: 'dots', label: 'Dots' }
+]
 const PLACES = [
   { id: 'statusbar', label: 'Bottom bar' },
   { id: 'composer', label: 'Under the chat input' }
 ]
-const $prefs = atom({ place: 'statusbar' })
+const $prefs = atom({ place: 'statusbar', style: 'numbers' })
 let storage = null
 
 function setPref(key, value) {
@@ -194,7 +198,8 @@ function refetchInterval(query) {
   return waiting && query.state.dataUpdateCount < WARMUP_TRIES ? WARMUP_MS : POLL_MS
 }
 
-const tone = left => (left <= 0 ? 'var(--ui-red)' : left <= 30 ? 'var(--ui-orange)' : 'var(--ui-green)')
+/** Traffic light: green from 50% left, yellow from 20%, red below. */
+const tone = left => (left < 20 ? 'var(--ui-red)' : left < 50 ? 'var(--ui-yellow)' : 'var(--ui-green)')
 
 /** "Claude", or "Claude 1" when there are several accounts of one provider. */
 const label = (name, account) => name + (account.number ? ` ${account.number}` : '')
@@ -202,23 +207,26 @@ const label = (name, account) => name + (account.number ? ` ${account.number}` :
 /**
  * What the chip shows: "Limit", or the session ("S") and week ("W") percentages left. An account
  * without those windows, or with another one lower than both, shows its lowest figure alone.
+ * `lights` are the dots of the other style: one each for session and week, and one more for another
+ * limit lower than both.
  */
 function headline(account) {
-  if (account.limitedUntil) return { figures: [{ text: 'Limit', color: 'var(--ui-red)' }], color: 'var(--ui-red)' }
-  if (!account.meters.length) return { figures: [], color: MUTED }
+  if (account.limitedUntil) {
+    return { figures: [{ text: 'Limit', color: 'var(--ui-red)' }], lights: [], color: 'var(--ui-red)' }
+  }
+  if (!account.meters.length) return { figures: [], lights: [], color: MUTED }
   const color = left => (account.stale ? MUTED : tone(left))
   const lowest = Math.min(...account.meters.map(m => m.left))
   const pair = [['Session', 'S'], ['Week', 'W']]
     .map(([label, letter]) => ({ letter, meter: account.meters.find(m => m.label === label) }))
     .filter(x => x.meter)
   const shown = pair.some(x => x.meter.left === lowest) ? pair : [{ meter: { left: lowest } }]
-  return {
-    figures: shown.map(({ letter, meter }) => ({
-      text: `${letter ? `${letter} ` : ''}${meter.left}%`,
-      color: color(meter.left)
-    })),
-    color: color(lowest)
-  }
+  const figure = ({ letter, meter }) => ({
+    text: `${letter ? `${letter} ` : ''}${meter.left}%`,
+    color: color(meter.left)
+  })
+  const other = pair.some(x => x.meter.left === lowest) ? [] : [{ meter: { left: lowest } }]
+  return { figures: shown.map(figure), lights: [...pair, ...other].map(figure), color: color(lowest) }
 }
 
 const span = (children, style, key) => jsx('span', { style, children }, key)
@@ -264,9 +272,9 @@ function Meter({ meter, stale, now, modelOnly }) {
   })
 }
 
-/** Where the chips go, in the panel and in Settings. */
+/** Where the chips go and how they look, in the panel and in Settings. */
 function Preferences() {
-  const { place } = useValue($prefs)
+  const { place, style } = useValue($prefs)
   return jsxs('div', {
     style: { display: 'flex', flexDirection: 'column', gap: 8 },
     children: [
@@ -275,6 +283,13 @@ function Preferences() {
         children: [
           span('Show the chips', { color: SECONDARY }),
           jsx(SegmentedControl, { options: PLACES, value: place, onChange: id => setPref('place', id), sizing: 'content' })
+        ]
+      }),
+      jsxs('div', {
+        style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
+        children: [
+          span('Show limits as', { color: SECONDARY }),
+          jsx(SegmentedControl, { options: STYLES, value: style, onChange: id => setPref('style', id), sizing: 'content' })
         ]
       })
     ]
@@ -327,8 +342,9 @@ function Details({ account, now, readAt, failed, busy, onRefresh }) {
 }
 
 function Chip({ account, ...panel }) {
-  const { figures, color } = headline(account)
-  const spoken = figures.map(f => f.text.replace(/^S /, 'session ').replace(/^W /, 'week ')).join(', ')
+  const { figures, lights, color } = headline(account)
+  const dots = useValue($prefs).style === 'dots' && lights.length > 0
+  const spoken = (dots ? lights : figures).map(f => f.text.replace(/^S /, 'session ').replace(/^W /, 'week ')).join(', ')
   const name = label(SHORT_NAMES[account.name] || account.name, account)
   return jsxs(Popover, {
     children: [
@@ -349,14 +365,21 @@ function Chip({ account, ...panel }) {
             flexShrink: 0,
             cursor: 'pointer'
           },
-          children: [
-            span(null, { width: 7, height: 7, borderRadius: '50%', background: color }),
-            span(name, { color: SECONDARY }),
-            ...figures.flatMap((f, i) => [
-            i > 0 && span('·', { color: MUTED }, `dot-${i}`),
-            span(f.text, { color: f.color, fontWeight: 600 }, f.text)
-          ])
-          ]
+          children: dots
+            ? [
+                span(name, { color: SECONDARY }),
+                ...lights.map((light, i) =>
+                  span(null, { width: 8, height: 8, borderRadius: '50%', background: light.color }, `light-${i}`)
+                )
+              ]
+            : [
+                span(null, { width: 7, height: 7, borderRadius: '50%', background: color }),
+                span(name, { color: SECONDARY }),
+                ...figures.flatMap((f, i) => [
+                  i > 0 && span('·', { color: MUTED }, `dot-${i}`),
+                  span(f.text, { color: f.color, fontWeight: 600 }, f.text)
+                ])
+              ]
         })
       }),
       jsx(PopoverContent, {
@@ -431,7 +454,10 @@ export default {
   name: 'Account Quotas',
   register(ctx) {
     storage = ctx.storage
-    $prefs.set({ place: storage.get('place', 'statusbar') === 'composer' ? 'composer' : 'statusbar' })
+    $prefs.set({
+      place: storage.get('place', 'statusbar') === 'composer' ? 'composer' : 'statusbar',
+      style: storage.get('style', 'numbers') === 'dots' ? 'dots' : 'numbers'
+    })
     // The redesigned interface shows the status bar only in Advanced mode; under the input it always shows.
     ctx.register({ id: 'status', area: 'statusBar.right', render: () => jsx(Placed, { place: 'statusbar' }) })
     ctx.register({ id: 'underside', area: 'composer.underside', render: () => jsx(Placed, { place: 'composer' }) })

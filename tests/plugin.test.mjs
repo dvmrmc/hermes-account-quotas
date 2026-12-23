@@ -77,6 +77,28 @@ test('another window lower than session and week is shown alone', async () => {
   assert.deepEqual(chips(tree), ['Claude 5%'])
 })
 
+test('dots: one per limit, green from 50% left, yellow from 20%, red below', async () => {
+  const account = (s, w, extra = []) => agent('Alpha', provider(CLAUDE, [session(s), week(w), ...extra]))
+  const lights = tree =>
+    nodesOf(tree, 'span').filter(n => n.props.style?.width === 8).map(n => n.props.style.background)
+  const saved = { style: 'dots' }
+  const [green, yellow, red] = ['var(--ui-green)', 'var(--ui-yellow)', 'var(--ui-red)']
+  let { tree } = await show([account(50, 51)], { saved })
+  assert.deepEqual(chips(tree), ['Claude'])
+  assert.deepEqual(lights(tree), [green, yellow])
+  assert.ok(visible(tree).includes('Claude: session 50%, week 49% left'))
+  assert.deepEqual(lights((await show([account(80, 81)], { saved })).tree), [yellow, red])
+  const monthly = { ...week(95), label: 'Monthly' }
+  assert.deepEqual(lights((await show([account(10, 20, [monthly])], { saved })).tree), [green, green, red])
+})
+
+test('the chip style is chosen in the panel and saved', async () => {
+  const { plugin, tree } = await show(two)
+  nodesOf(tree, 'SegmentedControl')[1].props.onChange('dots')
+  assert.equal(plugin.storage.style, 'dots')
+  assert.deepEqual(chips(plugin.registered.status.render()), ['Claude 1', 'Claude 2'])
+})
+
 test('loading, error and agents that could not be read', async () => {
   const plugin = await load()
   assert.equal(visible(plugin.registered.status.render()).trim(), 'Accounts…')
