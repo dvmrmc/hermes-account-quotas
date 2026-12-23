@@ -8,6 +8,8 @@ A Hermes desktop plugin that shows, for every AI account your local agents use, 
 
 ![Panel with limits and resets](docs/screen-2.png)
 
+![The Accounts page](docs/screen-3.png)
+
 These are illustrations drawn from the plugin's layout with invented data, not captures of the app.
 
 ## What it shows
@@ -24,11 +26,11 @@ These are illustrations drawn from the plugin's layout with invented data, not c
   address an account belongs to, and this plugin does not look it up.
 
 Chips appear in the bottom status bar (default) or under the chat input. Choose in the panel under
-"Display".
+"Display". The redesigned interface shows the status bar only in Advanced mode; "under the chat input"
+does not depend on it.
 
 An **Accounts** page, opened from the sidebar or with "All accounts" in a chip's panel, shows every
-account at once, one section per provider. The redesigned interface shows the status bar only
-in Advanced mode; "under the chat input" does not depend on it.
+account at once, one section per provider.
 
 A value Hermes does not report is left out, never estimated. Connections with nothing to read (often
 an agent that is not signed in yet, or Grok) get no chip of their own: one ⚠ chip counts them, its
