@@ -412,6 +412,15 @@ function Chip({ account, ...panel }) {
 }
 
 /** The chips; they scroll sideways when the window is narrow. */
+const hasReading = a => a.meters.length > 0 || a.models.length > 0 || Boolean(a.limitedUntil)
+
+/**
+ * An agent that is not signed in yet shows up as a second account with nothing to read. It is left out
+ * when its provider has an account with a reading; a provider's only account is always shown.
+ */
+const withoutEmptyTwins = accounts =>
+  accounts.filter(a => hasReading(a) || !accounts.some(b => b.name === a.name && hasReading(b)))
+
 /** The readings as accounts, shared by the chips and the page. */
 function useAccounts() {
   const reads = useQuery({ queryKey: [ID], queryFn: fetchReads, refetchInterval })
@@ -423,7 +432,7 @@ function useAccounts() {
   }, [])
   const { data, error } = reads
   const now = Date.now()
-  const accounts = data ? consolidate(data.reads, now) : []
+  const accounts = data ? withoutEmptyTwins(consolidate(data.reads, now)) : []
   const onRefresh = () => void reads.refetch()
   return { reads, data, error, now, accounts, onRefresh }
 }

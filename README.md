@@ -30,7 +30,9 @@ An **Accounts** page, opened from the sidebar or with "All accounts" in a chip's
 account at once, one section per provider. The redesigned interface shows the status bar only
 in Advanced mode; "under the chat input" does not depend on it.
 
-A value Hermes does not report is left out, never estimated.
+A value Hermes does not report is left out, never estimated. An account with no reading is not shown
+when the same provider has another account with one (typically an agent that is not signed in yet), so
+a real second account whose reading fails is hidden until it reads again.
 
 ## Install
 

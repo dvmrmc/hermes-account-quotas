@@ -111,6 +111,14 @@ test('the accounts page has a section per provider and a card per account, witho
   assert.equal(nodesOf(page, 'SegmentedControl').length, 0)
 })
 
+test('an account with no reading is left out when its provider has one with a reading', async () => {
+  const { tree } = await show([
+    agent('Alpha', provider(CLAUDE, [week(20)]), provider('openai-codex', [week(25)])),
+    agent('Beta', provider(CLAUDE), provider('openai-codex'), provider('nous'))
+  ])
+  assert.deepEqual(chips(tree), ['Claude W 80%', 'Codex W 75%', 'Nous'])
+})
+
 test('loading, error and agents that could not be read', async () => {
   const plugin = await load()
   assert.equal(visible(plugin.registered.status.render()).trim(), 'Accounts…')
