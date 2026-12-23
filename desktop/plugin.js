@@ -1,5 +1,5 @@
 /**
- * Account Quotas: one chip per linked account showing the lowest % left, in the bottom status bar or
+ * Account Quotas: one chip per linked account showing the session and week % left, in the bottom status bar or
  * under the chat input. Clicking a chip opens a panel with the account, every limit, its reset and
  * the agents on it.
  *
@@ -199,12 +199,26 @@ const tone = left => (left <= 0 ? 'var(--ui-red)' : left <= 30 ? 'var(--ui-orang
 /** "Claude", or "Claude 1" when there are several accounts of one provider. */
 const label = (name, account) => name + (account.number ? ` ${account.number}` : '')
 
-/** The chip's one figure: "Limit", the lowest account-wide % left, or nothing to say. */
+/**
+ * What the chip shows: "Limit", or the session ("S") and week ("W") percentages left. An account
+ * without those windows, or with another one lower than both, shows its lowest figure alone.
+ */
 function headline(account) {
-  if (account.limitedUntil) return { figure: 'Limit', color: 'var(--ui-red)' }
-  if (!account.meters.length) return { figure: null, color: MUTED }
-  const left = Math.min(...account.meters.map(m => m.left))
-  return { figure: `${left}%`, color: account.stale ? MUTED : tone(left) }
+  if (account.limitedUntil) return { figures: [{ text: 'Limit', color: 'var(--ui-red)' }], color: 'var(--ui-red)' }
+  if (!account.meters.length) return { figures: [], color: MUTED }
+  const color = left => (account.stale ? MUTED : tone(left))
+  const lowest = Math.min(...account.meters.map(m => m.left))
+  const pair = [['Session', 'S'], ['Week', 'W']]
+    .map(([label, letter]) => ({ letter, meter: account.meters.find(m => m.label === label) }))
+    .filter(x => x.meter)
+  const shown = pair.some(x => x.meter.left === lowest) ? pair : [{ meter: { left: lowest } }]
+  return {
+    figures: shown.map(({ letter, meter }) => ({
+      text: `${letter ? `${letter} ` : ''}${meter.left}%`,
+      color: color(meter.left)
+    })),
+    color: color(lowest)
+  }
 }
 
 const span = (children, style, key) => jsx('span', { style, children }, key)
@@ -313,7 +327,8 @@ function Details({ account, now, readAt, failed, busy, onRefresh }) {
 }
 
 function Chip({ account, ...panel }) {
-  const { figure, color } = headline(account)
+  const { figures, color } = headline(account)
+  const spoken = figures.map(f => f.text.replace(/^S /, 'session ').replace(/^W /, 'week ')).join(', ')
   const name = label(SHORT_NAMES[account.name] || account.name, account)
   return jsxs(Popover, {
     children: [
@@ -321,7 +336,7 @@ function Chip({ account, ...panel }) {
         asChild: true,
         children: jsxs('button', {
           type: 'button',
-          title: `${name}${figure ? `: ${figure === 'Limit' ? 'limit reached' : `${figure} left`}` : ''}. Click for details`,
+          title: `${name}${spoken ? `: ${spoken === 'Limit' ? 'limit reached' : `${spoken} left`}` : ''}. Click for details`,
           style: {
             display: 'inline-flex',
             alignItems: 'center',
@@ -337,7 +352,10 @@ function Chip({ account, ...panel }) {
           children: [
             span(null, { width: 7, height: 7, borderRadius: '50%', background: color }),
             span(name, { color: SECONDARY }),
-            figure && span(figure, { color, fontWeight: 600 })
+            ...figures.flatMap((f, i) => [
+            i > 0 && span('·', { color: MUTED }, `dot-${i}`),
+            span(f.text, { color: f.color, fontWeight: 600 }, f.text)
+          ])
           ]
         })
       }),

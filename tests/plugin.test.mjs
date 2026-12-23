@@ -17,25 +17,25 @@ const two = [
 ]
 test('one account', async () => {
   const { tree } = await show([agent('Alpha', provider(CLAUDE, [session(10), week(20)]))])
-  assert.deepEqual(chips(tree), ['Claude 80%'])
+  assert.deepEqual(chips(tree), ['Claude S 90% · W 80%'])
 })
 
 test('several accounts of one provider are numbered', async () => {
   const { tree } = await show(two)
-  assert.deepEqual(chips(tree), ['Claude 1 80%', 'Claude 2 40%'])
+  assert.deepEqual(chips(tree), ['Claude 1 S 90% · W 80%', 'Claude 2 S 70% · W 40%'])
   assert.ok(panels(tree)[0].includes('Running now Alpha'))
 })
 
 test('agents on one account share a chip', async () => {
   const windows = [session(10), week(20)]
   const { tree } = await show([agent('Alpha', provider(CLAUDE, windows)), agent('Beta', provider(CLAUDE, windows))])
-  assert.deepEqual(chips(tree), ['Claude 80%'])
+  assert.deepEqual(chips(tree), ['Claude S 90% · W 80%'])
   assert.ok(panels(tree)[0].includes('Running now Alpha, Beta'))
 })
 
 test('no Claude account: other providers only', async () => {
   const { tree } = await show([agent('Alpha', provider('openai-codex', [week(25)]))])
-  assert.deepEqual(chips(tree), ['Codex 75%'])
+  assert.deepEqual(chips(tree), ['Codex W 75%'])
 })
 
 test('Nous plan gauges', async () => {
@@ -66,9 +66,15 @@ test('limit reached, model-only windows and past windows', async () => {
     agent('Alpha', provider(CLAUDE, [session(40), week(88), modelWeek(100)]), provider('nous', [], { limit })),
     agent('Beta', provider('xai', [week(50, -1)]))
   ])
-  assert.deepEqual(chips(tree), ['Claude 12%', 'Grok', 'Nous Limit'])
+  assert.deepEqual(chips(tree), ['Claude S 60% · W 12%', 'Grok', 'Nous Limit'])
   assert.ok(panels(tree)[0].includes('Example model week (this model only)'))
   assert.ok(panels(tree)[1].includes('Hermes cannot read its quota'))
+})
+
+test('another window lower than session and week is shown alone', async () => {
+  const monthly = { ...week(95), label: 'Monthly' }
+  const { tree } = await show([agent('Alpha', provider(CLAUDE, [session(10), week(20), monthly]))])
+  assert.deepEqual(chips(tree), ['Claude 5%'])
 })
 
 test('loading, error and agents that could not be read', async () => {
@@ -95,5 +101,5 @@ test('placement: status bar by default, or under the chat input, saved', async (
 
 test('a saved placement is restored', async () => {
   const { tree } = await show(two, { saved: { place: 'composer' }, place: 'underside' })
-  assert.deepEqual(plain(chips(tree)), ['Claude 1 80%', 'Claude 2 40%'])
+  assert.deepEqual(plain(chips(tree)), ['Claude 1 S 90% · W 80%', 'Claude 2 S 70% · W 40%'])
 })

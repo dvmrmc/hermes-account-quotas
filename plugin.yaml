@@ -1,5 +1,5 @@
 name: account-quotas
-version: "1.0.0"
+version: "1.1.0"
 description: One chip per linked AI account showing how much quota is left, in the status bar or under the chat input
 author: David Martin
 license: MIT
