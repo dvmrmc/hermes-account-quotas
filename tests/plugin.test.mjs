@@ -117,8 +117,7 @@ test('placement: status bar by default, or under the chat input, saved', async (
   assert.equal(plugin.storage.place, 'composer')
   assert.equal(plugin.registered.status.render(), null)
   assert.equal(chips(plugin.registered.underside.render()).length, 2)
-  assert.equal(plugin.settings().title, 'Account Quotas')
-  assert.equal(nodesOf(plugin.settings().render(), 'SegmentedControl')[0].props.value, 'composer')
+  assert.equal(nodesOf(plugin.registered.underside.render(), 'SegmentedControl')[0].props.value, 'composer')
 })
 
 test('a saved placement is restored', async () => {

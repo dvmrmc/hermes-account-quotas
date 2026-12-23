@@ -272,7 +272,7 @@ function Meter({ meter, stale, now, modelOnly }) {
   })
 }
 
-/** Where the chips go and how they look, in the panel and in Settings. */
+/** Where the chips go and how they look, chosen in the panel. */
 function Preferences() {
   const { place, style } = useValue($prefs)
   return jsxs('div', {
@@ -461,6 +461,5 @@ export default {
     // The redesigned interface shows the status bar only in Advanced mode; under the input it always shows.
     ctx.register({ id: 'status', area: 'statusBar.right', render: () => jsx(Placed, { place: 'statusbar' }) })
     ctx.register({ id: 'underside', area: 'composer.underside', render: () => jsx(Placed, { place: 'composer' }) })
-    ctx.registerSettingsPage?.({ id: 'settings', title: 'Account Quotas', render: () => jsx(Preferences, {}) })
   }
 }

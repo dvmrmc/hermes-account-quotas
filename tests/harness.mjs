@@ -36,14 +36,12 @@ export async function load({ saved = {} } = {}) {
   await module.evaluate()
 
   const registered = {}
-  let settings
   const storage = { ...saved }
   module.namespace.default.register({
     register: c => (registered[c.id] = c),
-    registerSettingsPage: page => (settings = page),
     storage: { get: (k, fallback) => (k in storage ? storage[k] : fallback), set: (k, v) => (storage[k] = v) }
   })
-  return { ...module.namespace, state, registered, storage, settings: () => settings }
+  return { ...module.namespace, state, registered, storage }
 }
 
 export const nodes = n =>
